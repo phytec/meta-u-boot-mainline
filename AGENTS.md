@@ -33,6 +33,7 @@ and nothing changes for a build until it opts in with
 | `kas/` | Build configurations: `base.yml` plus one `release-*.yml` and one `machine-*.yml`; `u-boot-mainline.yml` is the opt-in. |
 | `scripts/build-layer` | Build stage: builds `virtual/bootloader` with kas and writes the artifacts directory. |
 | `scripts/test-qemu` | Test stage: boots the artifacts in QEMU and checks the version. |
+| `.forgejo/workflows/build.yml` | CI on Forgejo: runs the build and test stages for pull requests against `main` and for pushes to `main`. |
 
 ## Supported releases and branches
 

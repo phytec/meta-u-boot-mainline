@@ -1,0 +1,47 @@
+# Copyright (C) 2026, meta-u-boot-mainline contributors
+# SPDX-License-Identifier: MIT
+
+# CI on Forgejo: runs for pull requests against main and for pushes to
+# main. The build-layer job runs scripts/build-layer for wrynose and
+# qemuarm64, then scripts/test-qemu on its artifacts with the QEMU from the
+# build, on the runner labelled phybuilder/yocto-ubuntu-26.04, which runs
+# the job in the image of that name: it has the Yocto host tools and kas.
+# The checkout is plain git rather than actions/checkout, so it needs
+# nothing from the image but git. The kas work directory is $KAS_WORK_DIR,
+# or else ~/kas-work.
+
+name: Build
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  build-layer:
+    runs-on: phybuilder/yocto-ubuntu-26.04
+    steps:
+      - name: Check out
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init -q .
+          git -c http.extraHeader="Authorization: token $TOKEN" fetch -q --depth 1 \
+            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git checkout -q -f --detach FETCH_HEAD
+          git clean -q -ffdx
+
+      - name: build-layer
+        run: |
+          KAS_WORK_DIR=${KAS_WORK_DIR:-$HOME/kas-work}
+          echo "KAS_WORK_DIR=$KAS_WORK_DIR" >> "$GITHUB_ENV"
+          kas --version
+          scripts/build-layer --release wrynose --machine qemuarm64 --work-dir "$KAS_WORK_DIR" \
+            --site-conf /home/share/tools/yocto/site.conf
+
+      - name: test-qemu
+        run: |
+          scripts/test-qemu "$KAS_WORK_DIR/artifacts/wrynose-qemuarm64"
